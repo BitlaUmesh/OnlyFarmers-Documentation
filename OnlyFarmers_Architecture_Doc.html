@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OnlyFarmers.com — Frontend Architecture Documentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    /* Light Mode */
+    --green-dark: #1a4731;
+    --green-mid: #2d6a4f;
+    --green-light: #52b788;
+    --green-pale: #d8f3dc;
+    --amber: #f4a261;
+    --amber-dark: #e76f51;
+    --blue: #023e8a;
+    --blue-mid: #0077b6;
+    --blue-light: #caf0f8;
+    --gray-900: #111827;
+    --gray-800: #1f2937;
+    --gray-700: #374151;
+    --gray-400: #9ca3af;
+    --gray-200: #e5e7eb;
+    --gray-100: #f9fafb;
+    --white: #ffffff;
+    --bg-color: #ffffff;
+    --text-color: #111827;
+    --card-bg: #ffffff;
+    --card-border: #e5e7eb;
+    --code-bg: #1f2937;
+    --toc-bg: #f9fafb;
+    --radius: 12px;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --hover-translate: translateY(-4px);
+  }
+
+  [data-theme="dark"] {
+    --green-dark: #d8f3dc;
+    --green-mid: #52b788;
+    --green-light: #2d6a4f;
+    --green-pale: rgba(82, 183, 136, 0.15);
+    --bg-color: #0f172a;
+    --text-color: #f1f5f9;
+    --gray-900: #f8fafc;
+    --gray-800: #e2e8f0;
+    --gray-700: #cbd5e1;
+    --gray-400: #64748b;
+    --gray-200: #334155;
+    --gray-100: #1e293b;
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --code-bg: #09090b;
+    --toc-bg: #1e293b;
+    --white: #ffffff; /* keep absolute white for specific cases */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 15px;
+    line-height: 1.75;
+    transition: background 0.3s ease, color 0.3s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout Wrap ── */
+  .layout-wrapper {
+    display: flex;
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── Sidebar (TOC) ── */
+  .sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    padding: 40px 32px;
+    border-right: 1px solid var(--gray-200);
+    overflow-y: auto;
+    background: var(--bg-color);
+    transition: background 0.3s ease, border-color 0.3s ease;
+    z-index: 50;
+  }
+  .sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .sidebar h2 { font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--green-mid); font-weight: 700; }
+  .sidebar ol { padding-left: 0; list-style-type: none; }
+  .sidebar li { margin-bottom: 10px; position: relative; }
+  .sidebar a {
+    color: var(--gray-700);
+    font-weight: 500;
+    text-decoration: none;
+    font-size: 14px;
+    display: block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+  }
+  .sidebar a:hover {
+    background: var(--gray-100);
+    color: var(--green-mid);
+  }
+  .sidebar a.active {
+    background: var(--green-pale);
+    color: var(--green-mid);
+    font-weight: 600;
+  }
+
+  /* ── Theme Toggle ── */
+  .theme-toggle {
+    background: var(--gray-100);
+    border: 1px solid var(--gray-200);
+    border-radius: 50%;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--gray-700);
+    transition: all 0.2s ease;
+  }
+  .theme-toggle:hover { background: var(--gray-200); color: var(--text-color); }
+
+  /* ── Main Content ── */
+  .main-content {
+    flex-grow: 1;
+    min-width: 0; /* prevent flex blowout */
+  }
+
+  /* ── Cover Page ── */
+  .cover {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 60%, var(--green-light) 100%);
+    color: #ffffff;
+    padding: 100px 80px 80px;
+    min-height: 400px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 60px;
+  }
+  .cover-overlay {
+    /* Kept for potential future use or removed if unnecessary */
+    display: none;
+  }
+  .cover-content { position: relative; z-index: 2; }
+  .cover-label {
+    font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--green-pale); margin-bottom: 16px;
+    display: inline-block; padding: 4px 12px; border-radius: 20px;
+    background: rgba(0,0,0,0.2); backdrop-filter: blur(4px);
+  }
+  .cover h1 { font-size: 56px; font-weight: 800; line-height: 1.1; margin-bottom: 16px; letter-spacing: -1px; }
+  .cover h1 span { color: #86efac; }
+  .cover-sub { font-size: 20px; font-weight: 300; color: rgba(255,255,255,0.9); margin-bottom: 40px; }
+  .cover-meta { display: flex; gap: 40px; flex-wrap: wrap; }
+  .cover-meta div { font-size: 13px; color: rgba(255,255,255,0.7); }
+  .cover-meta strong { display: block; color: var(--white); font-size: 15px; font-weight: 600; margin-top: 2px; }
+
+  .content-container { max-width: 960px; margin: 0 auto; padding: 0 60px 80px; }
+
+  /* ── Section headings ── */
+  .section { margin-bottom: 80px; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+  .section.visible { opacity: 1; transform: translateY(0); }
+  
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 32px; padding-bottom: 16px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .section-num {
+    width: 40px; height: 40px; background: var(--green-mid);
+    color: white; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .section-header h2 { font-size: 28px; font-weight: 800; color: var(--text-color); letter-spacing: -0.5px; }
+  h3 { font-size: 20px; font-weight: 700; color: var(--green-mid); margin: 40px 0 16px; }
+  h4 { font-size: 14px; font-weight: 700; color: var(--gray-700); margin: 24px 0 10px; text-transform: uppercase; letter-spacing: 1px; }
+
+  p { margin-bottom: 16px; color: var(--gray-700); font-size: 16px; }
+  strong { color: var(--text-color); font-weight: 600; }
+
+  /* ── Cards / Grids ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card:hover {
+    transform: var(--hover-translate);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--green-light);
+  }
+  .card-green { border-top: 4px solid var(--green-light); }
+  .card-amber { border-top: 4px solid var(--amber); }
+  .card-blue  { border-top: 4px solid var(--blue-mid); }
+  .card h4 { margin-top: 0; }
+  .card ul { padding-left: 20px; color: var(--gray-700); }
+  .card li { font-size: 14px; margin-bottom: 8px; }
+  .card .card-title { font-weight: 700; font-size: 16px; color: var(--text-color); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card .card-label {
+    display: inline-block;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;
+  }
+  .label-green { background: var(--green-pale); color: var(--green-mid); }
+  .label-amber { background: rgba(244, 162, 97, 0.15); color: #d97706; }
+  .label-blue  { background: rgba(0, 119, 182, 0.1); color: var(--blue-mid); }
+  .label-gray  { background: var(--gray-200); color: var(--gray-800); }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 32px; font-size: 14px; border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  thead th { background: var(--gray-100); color: var(--gray-800); padding: 14px 16px; text-align: left; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--gray-200); }
+  tbody tr { background: var(--card-bg); transition: background 0.2s ease; }
+  tbody tr:hover { background: var(--gray-100); }
+  td { padding: 14px 16px; border-bottom: 1px solid var(--gray-200); vertical-align: top; color: var(--gray-700); }
+  tbody tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 600; color: var(--text-color); }
+
+  /* ── Code blocks ── */
+  .code-block-wrapper { position: relative; margin-bottom: 24px; }
+  .code-block {
+    background: var(--code-bg);
+    color: #e2e8f0;
+    border-radius: var(--radius);
+    padding: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+    border: 1px solid var(--card-border);
+  }
+  .copy-btn {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: white; border-radius: 6px; padding: 6px 10px; font-size: 12px;
+    cursor: pointer; opacity: 0; transition: all 0.2s ease;
+  }
+  .code-block-wrapper:hover .copy-btn { opacity: 1; }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); }
+  
+  .code-block .kw { color: #f472b6; }
+  .code-block .str { color: #a7f3d0; }
+  .code-block .cmt { color: #94a3b8; font-style: italic; }
+  .code-block .fn { color: #fde047; }
+  .code-block .dir { color: #60a5fa; font-weight: 600; }
+
+  /* ── Callout boxes ── */
+  .callout { border-radius: var(--radius); padding: 20px 24px; margin-bottom: 24px; font-size: 15px; line-height: 1.6; border-left: 4px solid; display: flex; gap: 16px; }
+  .callout::before { content: '!'; font-weight: 800; font-size: 18px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .callout-info  { background: rgba(0, 119, 182, 0.05); border-left-color: var(--blue-mid); color: var(--gray-800); }
+  .callout-info::before { background: var(--blue-mid); color: white; content: 'i'; }
+  .callout-warn  { background: rgba(244, 162, 97, 0.1); border-left-color: var(--amber-dark); color: var(--gray-800); }
+  .callout-warn::before { background: var(--amber-dark); color: white; content: '!'; }
+  .callout-tip   { background: var(--green-pale); border-left-color: var(--green-mid); color: var(--gray-800); }
+  .callout-tip::before { background: var(--green-mid); color: white; content: '✓'; }
+
+  /* ── Flow steps ── */
+  .flow { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+  .flow-step {
+    display: flex; align-items: flex-start; gap: 20px;
+    padding: 20px 24px; background: var(--card-bg);
+    border: 1px solid var(--card-border); border-radius: var(--radius);
+    transition: all 0.3s ease;
+  }
+  .flow-step:hover { transform: translateX(4px); border-color: var(--green-light); box-shadow: var(--shadow-sm); }
+  .flow-step-num {
+    width: 32px; height: 32px; flex-shrink: 0;
+    background: var(--green-mid); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; box-shadow: 0 4px 10px rgba(45, 106, 79, 0.3);
+  }
+  .flow-step-body strong { display: block; font-size: 16px; margin-bottom: 4px; color: var(--text-color); }
+  .flow-step-body span { color: var(--gray-700); font-size: 14px; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin: 0 6px 8px 0; border: 1px solid transparent; }
+  .badge-green { background: var(--green-pale); border-color: rgba(82,183,136,0.3); color: var(--green-mid); }
+  .badge-amber { background: rgba(244,162,97,0.15); border-color: rgba(244,162,97,0.3); color: #b45309; }
+  .badge-blue  { background: rgba(0,119,182,0.1); border-color: rgba(0,119,182,0.3); color: var(--blue-mid); }
+  .badge-gray  { background: var(--gray-100); border-color: var(--gray-200); color: var(--gray-700); }
+
+  hr { border: none; border-top: 1px solid var(--gray-200); margin: 60px 0; }
+  .footer { background: var(--bg-color); color: var(--gray-400); text-align: center; padding: 32px 40px; font-size: 13px; border-top: 1px solid var(--gray-200); }
+
+  @media (max-width: 1024px) {
+    .layout-wrapper { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--gray-200); padding: 20px; }
+    .content-container { padding: 40px 20px; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .cover { padding: 60px 30px; min-height: 300px; }
+    .cover h1 { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════ COVER ════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-overlay"></div>
+  <div class="cover-content">
+    <div class="cover-label">Frontend Architecture Documentation</div>
+    <h1>Only<span>Farmers</span>.com</h1>
+    <div class="cover-sub">Farm-to-Bulk Marketplace — Complete Component & Architecture Blueprint</div>
+    <div class="cover-meta">
+      <div><strong>Version</strong>v1.0 — Initial Release</div>
+      <div><strong>Date</strong>April 2026</div>
+      <div><strong>Stack</strong>Next.js 14 · React 18 · TypeScript</div>
+      <div><strong>Audience</strong>Engineering & Product Teams</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ BODY ════════════════════════════════════ -->
+<div class="layout-wrapper">
+
+  <!-- TOC Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>CONTENTS</h2>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle Dark Mode">
+        <svg id="moonIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="sunIcon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+    </div>
+    <ol id="toc-list">
+      <li><a href="#s1">Platform Overview & Vision</a></li>
+      <li><a href="#s2">Technology Stack</a></li>
+      <li><a href="#s3">Application Architecture</a></li>
+      <li><a href="#s4">Folder Structure & File Organization</a></li>
+      <li><a href="#s5">Pages & Route Map</a></li>
+      <li><a href="#s6">Component Library Breakdown</a></li>
+      <li><a href="#s7">Farmer Dashboard — Deep Dive</a></li>
+      <li><a href="#s8">Buyer Dashboard — Deep Dive</a></li>
+      <li><a href="#s9">Auction System</a></li>
+      <li><a href="#s10">Multilingual (i18n) Strategy</a></li>
+      <li><a href="#s11">State Management</a></li>
+      <li><a href="#s12">API Integration Strategy</a></li>
+      <li><a href="#s13">UI Component Recommendations</a></li>
+      <li><a href="#s14">Development Phases & Milestones</a></li>
+    </ol>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-container">
+
+
+  <div class="section" id="s1">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <h2>Platform Overview & Vision</h2>
+    </div>
+
+    <p>OnlyFarmers.com is a <strong>B2B agricultural marketplace</strong> that connects farmers directly with bulk buyers (wholesalers, retailers, aggregators). Farmers list crops in bulk and sell via live or scheduled <strong>auctions</strong>. Buyers purchase these lots and redistribute to end consumers. The platform eliminates middlemen and gives farmers fair price discovery.</p>
+
+    <div class="grid-2">
+      <div class="card card-green">
+        <span class="card-label label-green">Farmer Side</span>
+        <div class="card-title">🌾 Sell</div>
+        <ul>
+          <li>List crops with photos, quantity, price</li>
+          <li>Schedule auction slots</li>
+          <li>Track orders and earnings</li>
+          <li>Manage product inventory</li>
+          <li>View payment & pending dues</li>
+        </ul>
+      </div>
+      <div class="card card-amber">
+        <span class="card-label label-amber">Buyer Side</span>
+        <div class="card-title">🏪 Buy</div>
+        <ul>
+          <li>Browse products by farmer / crop</li>
+          <li>Participate in live auctions</li>
+          <li>Book slots for upcoming auctions</li>
+          <li>Manage cart & checkout</li>
+          <li>Track current & previous orders</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout callout-tip">
+      <strong>Key Design Principle:</strong> The platform must work seamlessly for farmers who may have low digital literacy. The UI must support <strong>multiple regional Indian languages</strong>, be mobile-first, and use visual cues (icons, images, color codes) wherever possible.
+    </div>
+  </div>
+
+  <!-- ─── 2. TECH STACK ─── -->
+  <div class="section" id="s2">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <h2>Technology Stack</h2>
+    </div>
+
+    <table>
+      <thead><tr><th>Layer</th><th>Technology</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td>Framework</td><td>Next.js 14 (App Router)</td><td>SSR for SEO, fast page loads, built-in routing, API routes</td></tr>
+        <tr><td>UI Library</td><td>React 18</td><td>Component model, Suspense for async UI, concurrent rendering</td></tr>
+        <tr><td>Language</td><td>TypeScript</td><td>Type safety across components, API contracts, fewer runtime bugs</td></tr>
+        <tr><td>Styling</td><td>Tailwind CSS + shadcn/ui</td><td>Rapid UI, consistent design system, accessible components out of the box</td></tr>
+        <tr><td>State Management</td><td>Zustand + React Query (TanStack)</td><td>Zustand for global UI state, React Query for server state & caching</td></tr>
+        <tr><td>Internationalisation</td><td>next-intl</td><td>Route-based i18n with Next.js App Router, supports all Indian languages</td></tr>
+        <tr><td>Forms</td><td>React Hook Form + Zod</td><td>Performant forms with schema validation</td></tr>
+        <tr><td>Charts & Analytics</td><td>Recharts</td><td>Earnings charts, sales trends on dashboards</td></tr>
+        <tr><td>Real-time (Auction)</td><td>Socket.io or Supabase Realtime</td><td>Live auction bidding, order notifications</td></tr>
+        <tr><td>Image Handling</td><td>Next.js Image + Cloudinary</td><td>Optimised crop images, farmer photos</td></tr>
+        <tr><td>Auth</td><td>NextAuth.js / Clerk</td><td>OTP-based phone login (critical for farmers), role-based access</td></tr>
+        <tr><td>Maps (Auction location)</td><td>React Leaflet / Google Maps JS API</td><td>Auction place display</td></tr>
+        <tr><td>Testing</td><td>Jest + React Testing Library + Playwright</td><td>Unit, integration, and E2E tests</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-info">
+      <strong>Why Next.js App Router over Pages Router?</strong> Layouts, nested routing, server components, and built-in i18n support make it the right choice for a multi-role, multilingual app with both public-facing pages and private dashboards.
+    </div>
+  </div>
+
+  <!-- ─── 3. ARCHITECTURE ─── -->
+  <div class="section" id="s3">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <h2>Application Architecture</h2>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 32px;">
+      <img src="architecture_diagram.png" alt="OnlyFarmers Application Architecture Diagram" style="width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); border: 1px solid var(--gray-200);">
+    </div>
+
+    <h3>User Role Architecture</h3>
+    <div class="grid-3">
+      <div class="card card-green">
+        <span class="card-label label-green">Farmer</span>
+        <div class="card-title">Role: FARMER</div>
+        <ul>
+          <li>Phone OTP login</li>
+          <li>Profile & KYC</li>
+          <li>Crop management</li>
+          <li>Order & payment tracking</li>
+          <li>Auction scheduling</li>
+        </ul>
+      </div>
+      <div class="card card-amber">
+        <span class="card-label label-amber">Buyer</span>
+        <div class="card-title">Role: BUYER</div>
+        <ul>
+          <li>Phone / Email login</li>
+          <li>Browse marketplace</li>
+          <li>Auction participation</li>
+          <li>Cart & orders</li>
+          <li>Address management</li>
+        </ul>
+      </div>
+      <div class="card card-blue">
+        <span class="card-label label-blue">Admin</span>
+        <div class="card-title">Role: ADMIN</div>
+        <ul>
+          <li>User verification</li>
+          <li>Announcements</li>
+          <li>Auction management</li>
+          <li>Dispute resolution</li>
+          <li>Platform analytics</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 4. FOLDER STRUCTURE ─── -->
+  <div class="section" id="s4">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <h2>Folder Structure & File Organisation</h2>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 32px;">
+      <img src="folder_structure.png" alt="OnlyFarmers Folder Structure Diagram" style="width: 100%; height: auto; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); border: 1px solid var(--gray-200);">
+    </div>
+  </div>
+
+  <!-- ─── 5. PAGES & ROUTES ─── -->
+  <div class="section" id="s5">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <h2>Pages & Route Map</h2>
+    </div>
+
+    <table>
+      <thead><tr><th>Route</th><th>Page</th><th>Role</th><th>Key Components</th></tr></thead>
+      <tbody>
+        <tr><td>/</td><td>Landing / Hero</td><td>Public</td><td>HeroSection, LoginCTA, HowItWorksPreview, AnnouncementsBanner</td></tr>
+        <tr><td>/about</td><td>About Us</td><td>Public</td><td>MissionBlock, TeamGrid, StatsBanner</td></tr>
+        <tr><td>/how-it-works</td><td>How It Works</td><td>Public</td><td>StepFlow (Farmer journey), StepFlow (Buyer journey)</td></tr>
+        <tr><td>/announcements</td><td>Announcements</td><td>Public</td><td>AnnouncementCard, FilterBar</td></tr>
+        <tr><td>/login/farmer</td><td>Farmer Login</td><td>Public</td><td>OTPForm, LanguageSwitcher, TermsLink</td></tr>
+        <tr><td>/login/buyer</td><td>Buyer Login</td><td>Public</td><td>LoginForm (email+phone), SocialLogin, TermsLink</td></tr>
+        <tr><td>/terms</td><td>Terms & Conditions</td><td>Public</td><td>TermsContent (multilingual)</td></tr>
+        <tr><td>/farmer/dashboard</td><td>Farmer Home</td><td>FARMER</td><td>EarningsSummary, OrdersWidget, ProductsWidget, AnnouncementsWidget</td></tr>
+        <tr><td>/farmer/products</td><td>Product Management</td><td>FARMER</td><td>ProductTable, AddProductModal, ProductCard</td></tr>
+        <tr><td>/farmer/orders</td><td>Orders</td><td>FARMER</td><td>OrderStatusTable, OrderDetailDrawer</td></tr>
+        <tr><td>/farmer/earnings</td><td>Earnings</td><td>FARMER</td><td>EarningsChart, PendingAmountCard, TotalSalesCard, PaymentHistoryTable</td></tr>
+        <tr><td>/farmer/auctions</td><td>My Auctions</td><td>FARMER</td><td>AuctionScheduler, AuctionCard, SlotCalendar</td></tr>
+        <tr><td>/farmer/profile</td><td>Profile</td><td>FARMER</td><td>PersonalDetailsForm, BankDetailsForm, LanguageSelector</td></tr>
+        <tr><td>/buyer/dashboard</td><td>Buyer Home</td><td>BUYER</td><td>RecentOrders, FeaturedProducts, ActiveAuctions</td></tr>
+        <tr><td>/buyer/marketplace</td><td>Browse Crops</td><td>BUYER</td><td>ProductGrid, SearchBar, FilterSidebar, ProductCard</td></tr>
+        <tr><td>/buyer/cart</td><td>Cart</td><td>BUYER</td><td>CartItemList, AddressSelector, PriceSummary, CheckoutButton</td></tr>
+        <tr><td>/buyer/orders/current</td><td>Current Orders</td><td>BUYER</td><td>OrderTrackingCard, OrderStatusBadge</td></tr>
+        <tr><td>/buyer/orders/history</td><td>Order History</td><td>BUYER</td><td>OrderHistoryTable, ReorderButton, InvoiceDownload</td></tr>
+        <tr><td>/buyer/auctions</td><td>Auctions</td><td>BUYER</td><td>AuctionList, AuctionDetailModal, BookSlotForm, AuctionTimer</td></tr>
+        <tr><td>/buyer/profile</td><td>Profile</td><td>BUYER</td><td>PersonalInfoForm, AddressManager</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ─── 6. COMPONENT LIBRARY ─── -->
+  <div class="section" id="s6">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <h2>Component Library Breakdown</h2>
+    </div>
+
+    <h3>🧩 Layout Components</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Navbar (Public)</div>
+        <ul>
+          <li>Logo + Brand name</li>
+          <li>Navigation links: About, Contact, How It Works, Announcements</li>
+          <li>Login button → opens role picker (Farmer / Buyer)</li>
+          <li>LanguageSwitcher (top right)</li>
+          <li>Mobile hamburger menu</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Sidebar (Dashboard)</div>
+        <ul>
+          <li>Farmer variant: Products, Orders, Earnings, Auctions, Profile</li>
+          <li>Buyer variant: Marketplace, Cart, Orders, Auctions, Profile</li>
+          <li>Collapsible on mobile</li>
+          <li>Active state highlighting</li>
+          <li>Language toggle in sidebar footer</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>🌍 Shared Components</h3>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">LanguageSwitcher</div>
+        <ul>
+          <li>Dropdown: EN, हिंदी, తెలుగు, मराठी, ਪੰਜਾਬੀ</li>
+          <li>Persists via cookie</li>
+          <li>Flag icons</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">ProductCard</div>
+        <ul>
+          <li>Crop image (Cloudinary optimised)</li>
+          <li>Farmer name + location badge</li>
+          <li>Price per kg / price per lot</li>
+          <li>Quantity available</li>
+          <li>Buy Now / Add to Cart CTA</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">AuctionCard</div>
+        <ul>
+          <li>Countdown timer</li>
+          <li>Auction location + map pin</li>
+          <li>Crop info + starting bid</li>
+          <li>Slots remaining badge</li>
+          <li>Book Slot button</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">OrderStatusBadge</div>
+        <ul>
+          <li>Pending / Confirmed / Shipped / Delivered / Cancelled</li>
+          <li>Color-coded: amber, blue, green, red</li>
+          <li>Localised label</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">AnnouncementBanner</div>
+        <ul>
+          <li>Admin-pushed alerts</li>
+          <li>Priority levels (info / warning / urgent)</li>
+          <li>Dismissible</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">OTPInput</div>
+        <ul>
+          <li>6-digit PIN entry</li>
+          <li>Auto-advance focus</li>
+          <li>Paste support</li>
+          <li>Resend timer countdown</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 7. FARMER DASHBOARD ─── -->
+  <div class="section" id="s7">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <h2>Farmer Dashboard — Deep Dive</h2>
+    </div>
+
+    <p>The farmer dashboard is designed for simplicity. Large icons, regional language labels, and minimal typing required. Key information visible at a glance without scrolling.</p>
+
+    <h3>Dashboard Overview Widgets</h3>
+    <div class="grid-2">
+      <div class="card card-green">
+        <div class="card-title">EarningsSummary (Top Row)</div>
+        <ul>
+          <li><strong>Total Earnings</strong> — Lifetime revenue card</li>
+          <li><strong>Pending Amount</strong> — Due but not yet paid</li>
+          <li><strong>Total Sales</strong> — Number of orders fulfilled</li>
+          <li><strong>This Month</strong> — Revenue for current month</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <div class="card-title">Quick Actions</div>
+        <ul>
+          <li>➕ Add New Product (prominent CTA)</li>
+          <li>📦 View Active Orders</li>
+          <li>🔔 Unread Announcements badge</li>
+          <li>📅 Upcoming Auction reminder</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Product Management</h3>
+    <p>The most critical section for a farmer. Must be as simple as possible.</p>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-step-num">1</div>
+        <div class="flow-step-body"><strong>Select Crop Type</strong><span>Visual grid of crop icons (tomato, potato, onion, etc.) — no typing needed</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">2</div>
+        <div class="flow-step-body"><strong>Upload Photos</strong><span>Camera capture (mobile-first) or file upload. Max 5 images. Cloudinary auto-optimise.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">3</div>
+        <div class="flow-step-body"><strong>Set Quantity & Price</strong><span>Numeric slider for quantity (kg / quintal). Price per kg with market rate suggestion.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">4</div>
+        <div class="flow-step-body"><strong>Set Listing Type</strong><span>Direct Sale (fixed price) OR Auction (set starting bid + auction date/time)</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">5</div>
+        <div class="flow-step-body"><strong>Publish</strong><span>Preview → confirm → live on marketplace immediately</span></div>
+      </div>
+    </div>
+
+    <h3>Payment Details Components</h3>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">💰 Earnings Card</div>
+        <ul>
+          <li>Total earned (all time)</li>
+          <li>Trend arrow (vs last month)</li>
+          <li>Earnings bar chart (Recharts)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">⏳ Pending Amount</div>
+        <ul>
+          <li>Amount due from completed orders</li>
+          <li>Expected settlement date</li>
+          <li>Breakdown by buyer</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Total Sales</div>
+        <ul>
+          <li>Units sold (kg / quintal)</li>
+          <li>Orders count</li>
+          <li>Top-selling crops</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Personal Details Form Fields</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Type</th><th>Required</th></tr></thead>
+      <tbody>
+        <tr><td>Full Name</td><td>Text</td><td>Yes</td></tr>
+        <tr><td>Phone Number</td><td>Phone (OTP verified)</td><td>Yes</td></tr>
+        <tr><td>Profile Photo</td><td>Image upload</td><td>No</td></tr>
+        <tr><td>Village / Taluk</td><td>Text + location picker</td><td>Yes</td></tr>
+        <tr><td>District & State</td><td>Dropdown (auto-detect)</td><td>Yes</td></tr>
+        <tr><td>Bank Account</td><td>IFSC + Account No.</td><td>Yes (for payments)</td></tr>
+        <tr><td>Aadhaar / KYC</td><td>Document upload</td><td>Yes</td></tr>
+        <tr><td>Preferred Language</td><td>Dropdown</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ─── 8. BUYER DASHBOARD ─── -->
+  <div class="section" id="s8">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <h2>Buyer Dashboard — Deep Dive</h2>
+    </div>
+
+    <h3>Marketplace / Product Browse</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Filter Sidebar</div>
+        <ul>
+          <li>Category (Vegetables, Fruits, Grains, Pulses)</li>
+          <li>Price range slider</li>
+          <li>Location / State filter</li>
+          <li>Quantity available (min lot size)</li>
+          <li>Listing type: Direct Sale / Auction</li>
+          <li>Farmer rating filter</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Product Grid Card</div>
+        <ul>
+          <li>Crop image (hero photo)</li>
+          <li>Crop name + variety</li>
+          <li>Farmer name + district</li>
+          <li>Price per kg + minimum lot</li>
+          <li>Quality grade badge (A / B / C)</li>
+          <li>"Buy Now" or "Bid in Auction" CTA</li>
+          <li>Availability: In Stock / Limited / Auction Only</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Cart Components</h3>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">CartItemRow</div>
+        <ul>
+          <li>Crop thumbnail</li>
+          <li>Farmer name</li>
+          <li>Quantity stepper (min lot enforced)</li>
+          <li>Line total</li>
+          <li>Remove button</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">AddressSelector</div>
+        <ul>
+          <li>Saved addresses list</li>
+          <li>Add new address form</li>
+          <li>Map pin for delivery point</li>
+          <li>Set as default toggle</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">OrderSummary</div>
+        <ul>
+          <li>Subtotal</li>
+          <li>Platform fee</li>
+          <li>Delivery estimate</li>
+          <li>Grand total</li>
+          <li>Confirm & Pay CTA</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Orders Section</h3>
+    <div class="grid-2">
+      <div class="card card-amber">
+        <div class="card-title">Current Orders</div>
+        <ul>
+          <li>Order ID, date placed</li>
+          <li>Farmer name + crop</li>
+          <li>Status tracker (step indicator)</li>
+          <li>Expected delivery date</li>
+          <li>Contact farmer button</li>
+          <li>Amount pending / paid</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Previous Orders</div>
+        <ul>
+          <li>Full order history table</li>
+          <li>Invoice download (PDF)</li>
+          <li>Reorder button</li>
+          <li>Rate the farmer (star rating)</li>
+          <li>Search & date filter</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 9. AUCTION SYSTEM ─── -->
+  <div class="section" id="s9">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <h2>Auction System</h2>
+    </div>
+
+    <div class="callout callout-info">
+      The auction system is the core differentiator of OnlyFarmers.com. Farmers set a starting price and buyers bid in real-time. The highest bidder at the end of the timer wins the lot.
+    </div>
+
+    <h3>Auction Components</h3>
+    <div class="grid-2">
+      <div class="card card-blue">
+        <div class="card-title">AuctionListingCard (Buyer View)</div>
+        <ul>
+          <li><strong>AuctionTimer</strong> — Countdown (HH:MM:SS), turns red below 5 min</li>
+          <li>Crop info + images</li>
+          <li>Farmer name + location</li>
+          <li>Starting bid / Current highest bid</li>
+          <li>Total lot size (quintals)</li>
+          <li>Auction location with map embed</li>
+          <li>Number of registered bidders</li>
+          <li>Book a Slot / Register to Bid button</li>
+        </ul>
+      </div>
+      <div class="card card-blue">
+        <div class="card-title">LiveAuctionRoom</div>
+        <ul>
+          <li>Real-time bid feed (Socket.io)</li>
+          <li>Current winning bid (large display)</li>
+          <li>PlaceBidForm — enter bid amount</li>
+          <li>BidHistory — scrolling list of bids</li>
+          <li>YourBid indicator</li>
+          <li>Outbid notification toast</li>
+          <li>Winner announcement banner</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Farmer Auction Management</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">AuctionScheduler</div>
+        <ul>
+          <li>Calendar date-time picker</li>
+          <li>Select product listing</li>
+          <li>Set start bid price</li>
+          <li>Set auction duration</li>
+          <li>Set physical auction location</li>
+          <li>Set max slots (buyer seats)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">SlotBookingForm (Buyer)</div>
+        <ul>
+          <li>View available slots</li>
+          <li>Select preferred time slot</li>
+          <li>Pay slot booking deposit</li>
+          <li>Receive confirmation + calendar invite</li>
+          <li>View auction location on map</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 10. i18n ─── -->
+  <div class="section" id="s10">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <h2>Multilingual (i18n) Strategy</h2>
+    </div>
+
+    <div class="callout callout-tip">
+      Multilingual support is a <strong>first-class requirement</strong>, especially for farmer-facing UI. Farmers across India speak different regional languages and may have limited English literacy.
+    </div>
+
+    <h3>Supported Languages (Phase 1)</h3>
+    <div class="grid-3">
+      <div class="card"><div class="card-title">English</div><p>Default / fallback</p></div>
+      <div class="card"><div class="card-title">हिंदी (Hindi)</div><p>North India — largest user base</p></div>
+      <div class="card"><div class="card-title">తెలుగు (Telugu)</div><p>Telangana & Andhra Pradesh</p></div>
+      <div class="card"><div class="card-title">मराठी (Marathi)</div><p>Maharashtra</p></div>
+      <div class="card"><div class="card-title">ਪੰਜਾਬੀ (Punjabi)</div><p>Punjab — major agricultural state</p></div>
+      <div class="card"><div class="card-title">தமிழ் (Tamil)</div><p>Tamil Nadu (Phase 2)</p></div>
+    </div>
+
+    <h3>Implementation with next-intl</h3>
+    <div class="code-block">
+<span class="cmt">// middleware.ts — locale detection & routing</span>
+<span class="kw">import</span> createMiddleware <span class="kw">from</span> <span class="str">'next-intl/middleware'</span>;
+
+<span class="kw">export default</span> createMiddleware({
+  locales: [<span class="str">'en'</span>, <span class="str">'hi'</span>, <span class="str">'te'</span>, <span class="str">'mr'</span>, <span class="str">'pa'</span>],
+  defaultLocale: <span class="str">'en'</span>,
+  localeDetection: <span class="kw">true</span>,  <span class="cmt">// auto-detect from browser</span>
+});
+
+<span class="cmt">// Usage in component</span>
+<span class="kw">import</span> { useTranslations } <span class="kw">from</span> <span class="str">'next-intl'</span>;
+
+<span class="kw">function</span> <span class="fn">ProductCard</span>() {
+  <span class="kw">const</span> t = useTranslations(<span class="str">'ProductCard'</span>);
+  <span class="kw">return</span> &lt;button&gt;{t(<span class="str">'buyNow'</span>)}&lt;/button&gt;;
+  <span class="cmt">// Renders: "Buy Now" / "अभी खरीदें" / "ఇప్పుడే కొనుగోలు చేయండి"</span>
+}
+    </div>
+
+    <h3>Translation Key Structure</h3>
+    <div class="code-block">
+<span class="cmt">// messages/hi.json (Hindi)</span>
+{
+  <span class="str">"common"</span>: {
+    <span class="str">"buyNow"</span>: <span class="str">"अभी खरीदें"</span>,
+    <span class="str">"login"</span>: <span class="str">"लॉगिन"</span>,
+    <span class="str">"dashboard"</span>: <span class="str">"डैशबोर्ड"</span>
+  },
+  <span class="str">"farmer"</span>: {
+    <span class="str">"earnings"</span>: <span class="str">"कमाई"</span>,
+    <span class="str">"pendingAmount"</span>: <span class="str">"बकाया राशि"</span>,
+    <span class="str">"totalSales"</span>: <span class="str">"कुल बिक्री"</span>,
+    <span class="str">"addProduct"</span>: <span class="str">"उत्पाद जोड़ें"</span>
+  },
+  <span class="str">"auction"</span>: {
+    <span class="str">"bookSlot"</span>: <span class="str">"सीट बुक करें"</span>,
+    <span class="str">"timeRemaining"</span>: <span class="str">"शेष समय"</span>
+  }
+}
+    </div>
+  </div>
+
+  <!-- ─── 11. STATE MANAGEMENT ─── -->
+  <div class="section" id="s11">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <h2>State Management</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card-blue">
+        <span class="card-label label-blue">Zustand (Client State)</span>
+        <div class="card-title">Global UI State</div>
+        <ul>
+          <li><code>useAuthStore</code> — current user, role, token</li>
+          <li><code>useCartStore</code> — cart items, totals</li>
+          <li><code>useLanguageStore</code> — active locale</li>
+          <li><code>useAuctionStore</code> — live bid state, current room</li>
+          <li><code>useNotificationStore</code> — toast messages</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <span class="card-label label-green">React Query (Server State)</span>
+        <div class="card-title">API Data & Caching</div>
+        <ul>
+          <li>Products list with pagination</li>
+          <li>Orders fetching & mutation</li>
+          <li>Farmer earnings (refresh every 5 min)</li>
+          <li>Auctions (refresh every 30 sec)</li>
+          <li>Optimistic updates for cart</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 12. API INTEGRATION ─── -->
+  <div class="section" id="s12">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <h2>API Integration Strategy</h2>
+    </div>
+
+    <h3>REST API Endpoints (to coordinate with backend team)</h3>
+    <table>
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>POST</td><td>/api/auth/otp/send</td><td>Send OTP to phone</td></tr>
+        <tr><td>POST</td><td>/api/auth/otp/verify</td><td>Verify OTP, return JWT</td></tr>
+        <tr><td>GET</td><td>/api/products</td><td>List all products with filters</td></tr>
+        <tr><td>POST</td><td>/api/products</td><td>Farmer creates new product</td></tr>
+        <tr><td>GET</td><td>/api/farmer/earnings</td><td>Earnings summary + history</td></tr>
+        <tr><td>GET</td><td>/api/orders?role=farmer</td><td>Farmer's orders</td></tr>
+        <tr><td>GET</td><td>/api/orders?role=buyer</td><td>Buyer's orders</td></tr>
+        <tr><td>GET</td><td>/api/auctions</td><td>List upcoming auctions</td></tr>
+        <tr><td>POST</td><td>/api/auctions/:id/book</td><td>Buyer books auction slot</td></tr>
+        <tr><td>POST</td><td>/api/auctions/:id/bid</td><td>Place a bid (via WebSocket)</td></tr>
+        <tr><td>GET</td><td>/api/cart</td><td>Get buyer's cart</td></tr>
+        <tr><td>POST</td><td>/api/cart/checkout</td><td>Place order from cart</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ─── 13. UI COMPONENTS ─── -->
+  <div class="section" id="s13">
+    <div class="section-header">
+      <div class="section-num">13</div>
+      <h2>UI Component Recommendations</h2>
+    </div>
+
+    <p>All base components should come from <strong>shadcn/ui</strong> (built on Radix UI primitives for accessibility) and styled with Tailwind CSS. This ensures accessibility, keyboard navigation, and screen reader support out of the box.</p>
+
+    <table>
+      <thead><tr><th>Use Case</th><th>Recommended Component / Library</th></tr></thead>
+      <tbody>
+        <tr><td>Buttons, Inputs, Modals, Dropdowns</td><td>shadcn/ui (Button, Input, Dialog, Select, Dropdown)</td></tr>
+        <tr><td>Data Tables (Orders, Products)</td><td>TanStack Table v8 + shadcn/ui DataTable</td></tr>
+        <tr><td>Date & Time Picker (Auction scheduler)</td><td>react-day-picker + shadcn Calendar</td></tr>
+        <tr><td>Earnings Charts</td><td>Recharts (BarChart, LineChart, AreaChart)</td></tr>
+        <tr><td>Toast Notifications</td><td>sonner (by Emil Kowalski) — lightweight & beautiful</td></tr>
+        <tr><td>Countdown Timer</td><td>Custom hook + useEffect with setInterval</td></tr>
+        <tr><td>Image Gallery (crop photos)</td><td>yet-another-react-lightbox</td></tr>
+        <tr><td>Map (auction location)</td><td>react-leaflet (open source) or @vis.gl/react-google-maps</td></tr>
+        <tr><td>OTP Input</td><td>input-otp (shadcn compatible)</td></tr>
+        <tr><td>Loading States</td><td>shadcn Skeleton + Suspense boundaries</td></tr>
+        <tr><td>Drag-to-upload (crop images)</td><td>react-dropzone</td></tr>
+        <tr><td>Command / Search palette</td><td>cmdk (shadcn Command)</td></tr>
+        <tr><td>Animations</td><td>Framer Motion (page transitions, auction win)</td></tr>
+        <tr><td>Icons</td><td>Lucide React (consistent, tree-shakeable)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-warn">
+      <strong>Mobile-First Priority:</strong> Over 80% of farmers and buyers will use the platform on mobile (Android). All components must be tested on small screens first. Use Tailwind responsive classes consistently. Minimum tap target size: 44×44px.
+    </div>
+  </div>
+
+  <!-- ─── 14. PHASES ─── -->
+  <div class="section" id="s14">
+    <div class="section-header">
+      <div class="section-num">14</div>
+      <h2>Development Phases & Milestones</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card-green">
+        <span class="card-label label-green">Phase 1 — MVP (Weeks 1–6)</span>
+        <div class="card-title">Core Platform</div>
+        <ul>
+          <li>✅ Landing page + Navbar</li>
+          <li>✅ Farmer login (OTP) + Buyer login</li>
+          <li>✅ Farmer dashboard: product listing</li>
+          <li>✅ Buyer marketplace: browse + cart</li>
+          <li>✅ Basic orders (no real-time)</li>
+          <li>✅ English + Hindi support</li>
+          <li>✅ Farmer earnings summary</li>
+        </ul>
+      </div>
+      <div class="card card-amber">
+        <span class="card-label label-amber">Phase 2 — Auctions (Weeks 7–10)</span>
+        <div class="card-title">Live Auction System</div>
+        <ul>
+          <li>✅ Auction creation (farmer)</li>
+          <li>✅ Slot booking (buyer)</li>
+          <li>✅ Real-time bid room (Socket.io)</li>
+          <li>✅ Auction timer + outbid alerts</li>
+          <li>✅ Winner notification</li>
+          <li>✅ Auction location map</li>
+        </ul>
+      </div>
+      <div class="card card-blue">
+        <span class="card-label label-blue">Phase 3 — Polish (Weeks 11–14)</span>
+        <div class="card-title">Full Feature Set</div>
+        <ul>
+          <li>✅ All 5 regional languages</li>
+          <li>✅ Payment integration (Razorpay)</li>
+          <li>✅ Push notifications (FCM)</li>
+          <li>✅ Invoice download (PDF)</li>
+          <li>✅ Admin panel</li>
+          <li>✅ Analytics & charts</li>
+          <li>✅ Full mobile PWA support</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="card-label label-gray">Phase 4 — Scale</span>
+        <div class="card-title">Growth Features</div>
+        <ul>
+          <li>Voice input (for farmers)</li>
+          <li>WhatsApp notifications</li>
+          <li>Logistics tracking integration</li>
+          <li>Market price API (AGMARKNET)</li>
+          <li>Farmer credit scoring</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- Summary badges -->
+  <div style="text-align:center; padding: 20px 0 40px;">
+    <h3 style="margin-bottom:16px; color: var(--green-dark);">Technology Quick Reference</h3>
+    <span class="badge badge-green">Next.js 14</span>
+    <span class="badge badge-green">React 18</span>
+    <span class="badge badge-green">TypeScript</span>
+    <span class="badge badge-blue">Tailwind CSS</span>
+    <span class="badge badge-blue">shadcn/ui</span>
+    <span class="badge badge-blue">Zustand</span>
+    <span class="badge badge-blue">React Query</span>
+    <span class="badge badge-amber">next-intl</span>
+    <span class="badge badge-amber">Socket.io</span>
+    <span class="badge badge-amber">NextAuth.js</span>
+    <span class="badge badge-gray">Recharts</span>
+    <span class="badge badge-gray">Framer Motion</span>
+    <span class="badge badge-gray">Cloudinary</span>
+    <span class="badge badge-gray">Razorpay</span>
+  </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="footer">
+  <strong>OnlyFarmers.com</strong> — Frontend Architecture Documentation &nbsp;|&nbsp;
+  Prepared April 2026 &nbsp;|&nbsp; Confidential — Internal Use Only
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Dark Mode Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const moonIcon = document.getElementById('moonIcon');
+    const sunIcon = document.getElementById('sunIcon');
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    
+    if (currentTheme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      moonIcon.style.display = 'none';
+      sunIcon.style.display = 'block';
+    }
+
+    themeToggle.addEventListener('click', () => {
+      let theme = document.documentElement.getAttribute('data-theme');
+      if (theme === 'dark') {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'light');
+        moonIcon.style.display = 'block';
+        sunIcon.style.display = 'none';
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('theme', 'dark');
+        moonIcon.style.display = 'none';
+        sunIcon.style.display = 'block';
+      }
+    });
+
+    // 2. Wrap Code Blocks & Add Copy Button
+    document.querySelectorAll('.code-block').forEach((block) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper';
+      block.parentNode.insertBefore(wrapper, block);
+      wrapper.appendChild(block);
+      
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', () => {
+        const text = block.innerText;
+        navigator.clipboard.writeText(text).then(() => {
+          copyBtn.textContent = 'Copied!';
+          copyBtn.style.background = 'rgba(82,183,136,0.8)';
+          setTimeout(() => { 
+            copyBtn.textContent = 'Copy'; 
+            copyBtn.style.background = '';
+          }, 2000);
+        });
+      });
+      wrapper.appendChild(copyBtn);
+    });
+
+    // 3. Scroll-spy for TOC
+    const sections = document.querySelectorAll('.section');
+    const navLinks = document.querySelectorAll('#toc-list a');
+
+    const observerOpts = { root: null, rootMargin: '0px 0px -60% 0px', threshold: 0 };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href').substring(1) === entry.target.id) {
+              link.classList.add('active');
+            }
+          });
+        }
+      });
+    }, observerOpts);
+
+    // 4. Fade-in animation on scroll
+    const fadeObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          fadeObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    sections.forEach(section => {
+      observer.observe(section);
+      fadeObserver.observe(section);
+    });
+  });
+</script>
+</body>
+</html>
